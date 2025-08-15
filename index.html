@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>Untitled</title>
+  <link rel="stylesheet" href="./style.css">
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pixel Panic: El Ascensor Infinito</title>
+  <meta name="description" content="Pixel Panic: El Ascensor Infinito — demo HTML para CodePen. Canvas, HUD, menús, selección de personajes y controles táctiles." />
+  <!-- Favicon placeholder -->
+  <link rel="icon" href="#" />
+  <!-- Stylesheet: en CodePen pégalo en el panel CSS o incluye tu archivo styles.css -->
+  <!-- <link rel="stylesheet" href="styles.css"> -->
+</head>
+<body>
+  <!-- LOADER / SPLASH -->
+  <div id="splash" class="overlay">
+    <div class="center-vert">
+      <h1 class="logo">Pixel Panic</h1>
+      <p class="tag">El Ascensor Infinito 🚀</p>
+      <div class="btn-row">
+        <button id="btn-start" class="btn big">JUGAR</button>
+        <button id="btn-character-select" class="btn">Seleccionar Personaje</button>
+      </div>
+      <small class="hint">Presiona <strong>JUGAR</strong> o selecciona personaje. Tecla rápida: <kbd>Enter</kbd></small>
+    </div>
+  </div>
+
+  <!-- MAIN GAME AREA -->
+  <main id="game-root" aria-live="polite">
+    <!-- Top HUD -->
+    <header id="hud">
+      <div id="hud-left">
+        <div class="hud-item">
+          <span class="hud-label">Piso</span>
+          <span id="floor-counter" class="hud-value">1</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Tiempo</span>
+          <span id="timer" class="hud-value">00:30</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Energía</span>
+          <div id="energy-bar" class="bar">
+            <div id="energy-fill" class="fill" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-center">
+        <div id="frenzy-indicator" class="indicator hidden" aria-hidden="true">FRENESÍ ×2</div>
+      </div>
+
+      <div id="hud-right">
+        <div class="hud-item">
+          <span class="hud-label">Pixcoins</span>
+          <span id="coins" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <button id="btn-sound-toggle" class="icon-btn" aria-pressed="true" title="Sonido">🔊</button>
+          <button id="btn-vibrate-toggle" class="icon-btn" aria-pressed="false" title="Vibración">📳</button>
+          <button id="btn-pause" class="icon-btn" title="Pausa">⏸️</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Game Canvas -->
+    <section id="game-area" role="application" aria-label="Área de juego">
+      <!-- The canvas where the main game will be drawn -->
+      <canvas id="game-canvas" width="960" height="540" tabindex="0" aria-label="Canvas del juego"></canvas>
+
+      <!-- Overlays -->
+      <div id="floating-hints" class="overlay-lite" aria-hidden="true">
+        <!-- Dynamic hints go here -->
+      </div>
+    </section>
+
+    <!-- Bottom Controls for mobile / accessibility -->
+    <nav id="controls">
+      <div id="left-controls" class="touch-controls">
+        <button class="touch-btn" data-action="left" aria-label="Mover izquierda">◀</button>
+        <button class="touch-btn" data-action="up" aria-label="Saltar">▲</button>
+        <button class="touch-btn" data-action="right" aria-label="Mover derecha">▶</button>
+      </div>
+      <div id="right-controls" class="touch-controls">
+        <button class="touch-btn" data-action="interact" aria-label="Interactuar">E</button>
+        <button class="touch-btn" data-action="sprint" aria-label="Sprint">⚡</button>
+      </div>
+    </nav>
+  </main>
+
+  <!-- CHARACTER SELECT MODAL -->
+  <dialog id="dlg-characters" class="modal" aria-labelledby="dlg-char-title">
+    <h2 id="dlg-char-title">Selecciona tu personaje</h2>
+    <div id="char-grid" class="grid">
+      <!-- Character cards: data-character attribute used by JS -->
+      <button class="char-card" data-character="bolt" aria-pressed="false">
+        <img src="#" alt="Bolt (Técnico)" />
+        <strong>Bolt</strong>
+        <small>+ Sprint</small>
+      </button>
+      <button class="char-card" data-character="neonette" aria-pressed="false">
+        <img src="#" alt="Neonette (Patinadora)" />
+        <strong>Neonette</strong>
+        <small>Rastro ralentizador</small>
+      </button>
+      <button class="char-card" data-character="rusty" aria-pressed="false">
+        <img src="#" alt="Rusty Jack (Robot)" />
+        <strong>Rusty Jack</strong>
+        <small>Detecta llaves</small>
+      </button>
+      <button class="char-card" data-character="glitch" aria-pressed="false">
+        <img src="#" alt="Glitch Kid" />
+        <strong>Glitch Kid</strong>
+        <small>Teletrans.</small>
+      </button>
+      <button class="char-card" data-character="madame" aria-pressed="false">
+        <img src="#" alt="Madame Elevatia" />
+        <strong>Madame Elevatia</strong>
+        <small>Congela tiempo</small>
+      </button>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-char-confirm" class="btn big">CONFIRMAR</button>
+      <button id="btn-char-cancel" class="btn ghost">CANCELAR</button>
+    </div>
+  </dialog>
+
+  <!-- PAUSE / SETTINGS MODAL -->
+  <dialog id="dlg-pause" class="modal" aria-labelledby="dlg-pause-title">
+    <h2 id="dlg-pause-title">Pausado</h2>
+    <p id="pause-floor">Estás en el piso <strong id="pause-floor-num">1</strong></p>
+    <div class="modal-actions">
+      <button id="btn-resume" class="btn">Reanudar</button>
+      <button id="btn-restart" class="btn">Reiniciar Piso</button>
+      <button id="btn-shop" class="btn">Tienda</button>
+      <button id="btn-quit" class="btn ghost">Salir al menú</button>
+    </div>
+  </dialog>
+
+  <!-- SHOP / REWARDS MODAL -->
+  <dialog id="dlg-shop" class="modal" aria-labelledby="dlg-shop-title">
+    <h2 id="dlg-shop-title">Tienda — Recompensas</h2>
+    <div id="shop-grid" class="grid">
+      <!-- shop items will be rendered by JS -->
+      <div class="shop-item" data-item="skin-ice" data-price="200">
+        <strong>Skin: Ascensor Helado</strong>
+        <small>200 Pixcoins</small>
+        <button class="btn small buy-btn">Comprar</button>
+      </div>
+      <div class="shop-item" data-item="time-slow" data-price="500">
+        <strong>Power-up: Ralentizar</strong>
+        <small>500 Pixcoins</small>
+        <button class="btn small buy-btn">Comprar</button>
+      </div>
+      <!-- ... -->
+    </div>
+    <div class="modal-actions">
+      <button id="btn-shop-close" class="btn">Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- GAME OVER / VICTORY MODAL -->
+  <dialog id="dlg-end" class="modal" aria-labelledby="dlg-end-title">
+    <h2 id="dlg-end-title">Resultado</h2>
+    <p id="end-message">Has llegado al piso <strong id="end-floor">1</strong></p>
+    <div class="rewards-row">
+      <div><strong>Pixcoins:</strong> <span id="end-coins">0</span></div>
+      <div><strong>Llaves doradas:</strong> <span id="end-gold">0</span></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-retry" class="btn">Volver a intentar</button>
+      <button id="btn-mainmenu" class="btn ghost">Menú principal</button>
+    </div>
+  </dialog>
+
+  <!-- ACCESSIBILITY: hidden live region for important messages -->
+  <div id="sr-live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- ASSET PLACEHOLDERS (used by JS to preload sounds/images) -->
+  <div id="asset-manifest" class="hidden" aria-hidden="true" data-assets='{
+    "sfx_pick":"sounds/pick.mp3",
+    "sfx_tick":"sounds/tick.mp3",
+    "sfx_alarm":"sounds/alarm.mp3",
+    "music_main":"music/main_loop.mp3",
+    "img_bolt":"images/bolt.png",
+    "img_neonette":"images/neonette.png",
+    "img_rusty":"images/rusty.png",
+    "img_glitch":"images/glitch.png",
+    "img_madame":"images/madame.png"
+  }'></div>
+
+  <!-- Scripts: en CodePen pégalos en el panel JS o incluí tu file game.js -->
+  <!-- <script src="game.js" defer></script> -->
+
+  <!-- Inline small script to wire basic UI interactions quickly (no game logic) -->
+  <script>
+    // Este pequeño script sólo abre/cierra modales y evita comportamiento por defecto.
+    (function(){
+      const splash = document.getElementById('splash');
+      const dlgChars = document.getElementById('dlg-characters');
+      const dlgPause = document.getElementById('dlg-pause');
+      const dlgShop = document.getElementById('dlg-shop');
+      const dlgEnd = document.getElementById('dlg-end');
+
+      // Buttons
+      const btnStart = document.getElementById('btn-start');
+      const btnChar = document.getElementById('btn-character-select');
+      const btnPause = document.getElementById('btn-pause');
+
+      btnStart.addEventListener('click', () => {
+        splash.style.display = 'none';
+        // focus canvas so keyboard controls work
+        document.getElementById('game-canvas').focus();
+      });
+
+      btnChar.addEventListener('click', () => {
+        if (typeof dlgChars.showModal === 'function') dlgChars.showModal();
+      });
+
+      btnPause.addEventListener('click', () => {
+        if (typeof dlgPause.showModal === 'function') dlgPause.showModal();
+      });
+
+      // Close handlers generic
+      document.querySelectorAll('.modal .btn').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const dlg = e.target.closest('dialog');
+          if (!dlg) return;
+          const action = e.target.id || e.target.className;
+          // keep simple: close most dialogs
+          if (dlg === dlgChars && e.target.id === 'btn-char-confirm') {
+            // select first character if none selected (placeholder)
+            const first = dlg.querySelector('.char-card');
+            if (first) first.setAttribute('aria-pressed','true');
+          }
+          dlg.close();
+        });
+      });
+
+      // Basic keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          [dlgChars, dlgPause, dlgShop, dlgEnd].forEach(d=>{ if (d.open) d.close(); });
+          splash.style.display = '';
+        }
+        if (e.key === 'Enter' && splash.style.display !== 'none') {
+          btnStart.click();
+        }
+      });
+
+      // Prevent dialogs from taking keyboard focus trap on older browsers
+      document.querySelectorAll('dialog').forEach(d=>{
+        d.addEventListener('cancel', (ev)=> ev.preventDefault());
+      });
+    })();
+  </script>
+
+  <style>
+    /* Minimal helper styles so the HTML looks OK in CodePen while esperamos el CSS completo.
+       Quita esto cuando pegues el CSS final en el panel CSS. */
+    :root{ --bg:#0f0f1a; --accent:#00e6ff; --accent-2:#ff3ac4; --muted:#9aa0b0; }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#0b0b12,#1a1330);color:#fff;font-family:Inter, Roboto, system-ui, sans-serif}
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:40;background:linear-gradient(0deg, rgba(0,0,0,.55), rgba(0,0,0,.55));}
+    .overlay-lite{position:absolute;inset:0;pointer-events:none;}
+    .center-vert{text-align:center}
+    .logo{font-size:3rem;margin:0;color:var(--accent);letter-spacing:1px}
+    .tag{margin:.3rem 0 1rem;color:var(--muted)}
+    .btn{background:#222;border:0;color:#fff;padding:.6rem 1rem;border-radius:8px;cursor:pointer}
+    .btn.big{padding:1rem 1.6rem;font-weight:700;font-size:1.05rem}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,.08)}
+    .btn.small{padding:.4rem .6rem;font-size:.85rem}
+    .btn-row{display:flex;gap:.6rem;justify-content:center}
+    header#hud{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;position:relative;z-index:10}
+    .hud-item{display:inline-block;margin-right:8px}
+    .hud-label{display:block;font-size:.7rem;color:var(--muted)}
+    .hud-value{font-weight:700}
+    .bar{background:rgba(255,255,255,.06);border-radius:6px;width:120px;height:12px;overflow:hidden}
+    .fill{background:linear-gradient(90deg,var(--accent),var(--accent-2));height:100%}
+    #game-area{display:flex;align-items:center;justify-content:center;padding:8px}
+    canvas#game-canvas{background:linear-gradient(180deg,#0d0d14,#0b0b11);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.6);max-width:100%}
+    #controls{position:fixed;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;padding:0 18px;z-index:20}
+    .touch-controls{display:flex;gap:8px}
+    .touch-btn{background:rgba(255,255,255,.06);border:0;color:#fff;padding:.8rem 1rem;border-radius:10px}
+    .modal{width:min(920px,94%);padding:18px;border-radius:12px;background:linear-gradient(180deg,#14121b,#1d1630);color:#fff;border:0}
+    .grid{display:flex;flex-wrap:wrap;gap:12px}
+    .char-card{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.03);padding:8px;border-radius:8px;min-width:140px;text-align:center}
+    .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+    .hidden{display:none}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .indicator{background:linear-gradient(90deg,var(--accent),var(--accent-2));padding:.4rem .8rem;border-radius:18px;font-weight:700}
+  </style>
+</body>
+</html>
+<!-- partial -->
+  <script  src="./script.js"></script>
+
+</body>
+</html>
